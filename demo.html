@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FormulaLens</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #111214;
+      color: #e0e0e0;
+      min-height: 100vh;
+    }
+
+    /* 헤더 */
+    header {
+      padding: 20px 48px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid #1e2025;
+    }
+
+    .logo {
+      font-size: 20px;
+      font-weight: 700;
+      color: #fff;
+      letter-spacing: -0.5px;
+    }
+
+    .logo span { color: #ff6b2b; }
+
+    nav { display: flex; gap: 28px; }
+
+    nav a {
+      font-size: 14px;
+      color: #666;
+      text-decoration: none;
+      cursor: pointer;
+      transition: color 0.2s;
+    }
+
+    nav a:hover { color: #fff; }
+
+    /* 메인 */
+    main {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 64px 24px;
+    }
+
+    /* 히어로 */
+    .hero {
+      margin-bottom: 48px;
+    }
+
+    .hero h1 {
+      font-size: 32px;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 10px;
+      letter-spacing: -0.5px;
+    }
+
+    .hero h1 span { color: #ff6b2b; }
+
+    .hero p { font-size: 15px; color: #666; }
+
+    /* 입력 영역 */
+    .input-area {
+      background: #1a1b1e;
+      border: 1px solid #2a2b30;
+      border-radius: 14px;
+      overflow: hidden;
+      margin-bottom: 36px;
+    }
+
+    .input-tabs {
+      display: flex;
+      border-bottom: 1px solid #2a2b30;
+    }
+
+    .tab {
+      padding: 12px 20px;
+      font-size: 13px;
+      color: #555;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: all 0.2s;
+    }
+
+    .tab.active {
+      color: #ff6b2b;
+      border-bottom-color: #ff6b2b;
+    }
+
+    .tab-content { padding: 20px; }
+
+    textarea {
+      width: 100%;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: #ddd;
+      font-size: 15px;
+      resize: none;
+      height: 110px;
+      line-height: 1.7;
+    }
+
+    textarea::placeholder { color: #444; }
+
+    .upload-area {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 110px;
+      border: 1.5px dashed #2a2b30;
+      border-radius: 10px;
+      color: #555;
+      font-size: 14px;
+      cursor: pointer;
+      gap: 8px;
+      transition: border-color 0.2s;
+    }
+
+    .upload-area:hover { border-color: #ff6b2b; color: #ff6b2b; }
+
+    .upload-icon { font-size: 24px; }
+
+    .input-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 20px;
+      border-top: 1px solid #2a2b30;
+    }
+
+    .input-footer span { font-size: 12px; color: #444; }
+
+    .analyze-btn {
+      background: #ff6b2b;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 9px 22px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .analyze-btn:hover { background: #e55a1f; }
+
+    /* 문제 요약 */
+    .problem-summary {
+      background: #1a1b1e;
+      border: 1px solid #2a2b30;
+      border-left: 3px solid #ff6b2b;
+      border-radius: 10px;
+      padding: 16px 20px;
+      margin-bottom: 20px;
+    }
+
+    .label {
+      font-size: 10px;
+      color: #ff6b2b;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      margin-bottom: 6px;
+    }
+
+    .problem-summary p { font-size: 14px; color: #bbb; line-height: 1.6; }
+
+    /* 풀이 순서 */
+    .steps {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 32px;
+    }
+
+    .step {
+      background: #1a1b1e;
+      border: 1px solid #2a2b30;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 13px;
+      color: #999;
+    }
+
+    .step b { color: #ff6b2b; margin-right: 4px; }
+
+    /* 섹션 타이틀 */
+    .section-title {
+      font-size: 11px;
+      color: #444;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      margin-bottom: 14px;
+    }
+
+    /* 공식 카드 */
+    .cards { display: flex; flex-direction: column; gap: 14px; margin-bottom: 48px; }
+
+    .card {
+      background: #1a1b1e;
+      border: 1px solid #2a2b30;
+      border-radius: 14px;
+      padding: 22px;
+      transition: border-color 0.2s;
+    }
+
+    .card:hover { border-color: #ff6b2b33; }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .card-title { font-size: 16px; font-weight: 600; color: #fff; }
+
+    .bookmark-btn {
+      background: none;
+      border: none;
+      font-size: 18px;
+      cursor: pointer;
+      color: #333;
+      transition: color 0.2s;
+      line-height: 1;
+    }
+
+    .bookmark-btn.active { color: #ff6b2b; }
+    .bookmark-btn:hover { color: #ff6b2b; }
+
+    .formula-box {
+      background: #111214;
+      border: 1px solid #2a2b30;
+      border-radius: 8px;
+      padding: 14px;
+      font-family: 'Courier New', monospace;
+      font-size: 16px;
+      color: #ff6b2b;
+      text-align: center;
+      margin-bottom: 16px;
+      letter-spacing: 0.5px;
+    }
+
+    .card-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .card-section .section-label {
+      font-size: 10px;
+      color: #444;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 6px;
+    }
+
+    .card-section p { font-size: 13px; color: #999; line-height: 1.7; }
+
+    /* 관련 개념 태그 */
+    .tags { display: flex; flex-wrap: wrap; gap: 6px; }
+
+    .tag {
+      background: #111214;
+      border: 1px solid #2a2b30;
+      border-radius: 20px;
+      padding: 4px 12px;
+      font-size: 12px;
+      color: #666;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .tag:hover { border-color: #ff6b2b; color: #ff6b2b; }
+
+    /* 즐겨찾기 */
+    .favorites-section { border-top: 1px solid #1e2025; padding-top: 32px; }
+
+    .favorites-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+
+    .fav-chip {
+      background: #1a1b1e;
+      border: 1px solid #2a2b30;
+      border-radius: 8px;
+      padding: 7px 14px;
+      font-size: 13px;
+      color: #bbb;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .fav-chip span { color: #ff6b2b; font-size: 12px; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="logo">Formula<span>Lens</span></div>
+    <nav>
+      <a>홈</a>
+      <a>즐겨찾기</a>
+      <a>히스토리</a>
+    </nav>
+  </header>
+
+  <main>
+
+    <div class="hero">
+      <h1>공학 문제를 <span>공식으로</span> 해부하다</h1>
+      <p>문제를 입력하거나 캡처 이미지를 올리면 AI가 필요한 공식과 개념을 분석해드려요</p>
+    </div>
+
+    <!-- 입력창 -->
+    <div class="input-area">
+      <div class="input-tabs">
+        <div class="tab active" onclick="switchTab('text', this)">텍스트 입력</div>
+        <div class="tab" onclick="switchTab('image', this)">이미지 업로드</div>
+      </div>
+      <div class="tab-content">
+        <div id="text-panel">
+          <textarea placeholder="문제를 입력하세요&#10;예) 단면적이 0.01m²인 파이프에서 유속이 2m/s일 때, 단면적이 0.005m²으로 줄어드는 구간의 유속과 압력 변화를 구하시오."></textarea>
+        </div>
+        <div id="image-panel" style="display:none;">
+          <div class="upload-area">
+            <div class="upload-icon">📎</div>
+            <div>이미지를 드래그하거나 클릭해서 업로드 (준비 중)</div>
+          </div>
+        </div>
+      </div>
+      <div class="input-footer">
+        <span>공대생 수준으로 분석합니다</span>
+        <button class="analyze-btn">분석하기 →</button>
+      </div>
+    </div>
+
+    <!-- 문제 요약 -->
+    <div class="problem-summary">
+      <div class="label">문제 요약</div>
+      <p>파이프 단면적 변화에 따른 유속 및 압력 변화 계산 — 비압축성 유체 가정</p>
+    </div>
+
+    <!-- 풀이 순서 -->
+    <div class="steps">
+      <div class="step"><b>1.</b> 연속방정식으로 단면적 변화에 따른 유속 계산</div>
+      <div class="step"><b>2.</b> 베르누이 방정식으로 두 지점의 압력 차이 계산</div>
+    </div>
+
+    <!-- 공식 카드 -->
+    <div class="section-title">풀이에 사용된 공식</div>
+    <div class="cards">
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">연속방정식 (Continuity Equation)</div>
+          <button class="bookmark-btn active" onclick="toggleBookmark(this)">★</button>
+        </div>
+        <div class="formula-box">A₁v₁ = A₂v₂</div>
+        <div class="card-row">
+          <div class="card-section">
+            <div class="section-label">개념 설명</div>
+            <p>비압축성 유체에서 질량 보존 법칙의 표현. 단면적이 좁아지면 유속이 빨라진다.</p>
+          </div>
+          <div class="card-section">
+            <div class="section-label">이 문제에서의 활용</div>
+            <p>A₁=0.01m², v₁=2m/s 대입 → A₂=0.005m² 구간의 v₂ = 4m/s 계산</p>
+          </div>
+        </div>
+        <div class="tags">
+          <div class="tag">유체역학</div>
+          <div class="tag">질량 보존</div>
+          <div class="tag">비압축성 유체</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">베르누이 방정식 (Bernoulli's Equation)</div>
+          <button class="bookmark-btn" onclick="toggleBookmark(this)">☆</button>
+        </div>
+        <div class="formula-box">P + ½ρv² + ρgh = 상수</div>
+        <div class="card-row">
+          <div class="card-section">
+            <div class="section-label">개념 설명</div>
+            <p>에너지 보존 법칙의 유체 버전. 속도가 빠를수록 압력이 낮아진다.</p>
+          </div>
+          <div class="card-section">
+            <div class="section-label">이 문제에서의 활용</div>
+            <p>연속방정식으로 구한 v₂=4m/s를 대입해 두 지점의 압력 차이 ΔP 계산</p>
+          </div>
+        </div>
+        <div class="tags">
+          <div class="tag">유체역학</div>
+          <div class="tag">에너지 보존</div>
+          <div class="tag">파스칼의 원리</div>
+          <div class="tag">벤투리 효과</div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- 즐겨찾기 -->
+    <div class="favorites-section">
+      <div class="section-title">즐겨찾기</div>
+      <div class="favorites-list">
+        <div class="fav-chip"><span>★</span> 연속방정식</div>
+        <div class="fav-chip"><span>★</span> 뉴턴의 제2법칙</div>
+        <div class="fav-chip"><span>★</span> 훅의 법칙</div>
+      </div>
+    </div>
+
+  </main>
+
+  <script>
+    function switchTab(type, el) {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      el.classList.add('active');
+      document.getElementById('text-panel').style.display = type === 'text' ? 'block' : 'none';
+      document.getElementById('image-panel').style.display = type === 'image' ? 'flex' : 'none';
+      document.getElementById('image-panel').style.flexDirection = 'column';
+    }
+
+    function toggleBookmark(btn) {
+      if (btn.textContent === '☆') {
+        btn.textContent = '★';
+        btn.classList.add('active');
+      } else {
+        btn.textContent = '☆';
+        btn.classList.remove('active');
+      }
+    }
+  </script>
+
+</body>
+</html>

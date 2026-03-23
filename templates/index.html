@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FormulaLens</title>
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box;}
+    body{font-family:'Segoe UI',sans-serif;background:#111214;color:#e0e0e0;min-height:100vh;}
+
+    /* ── 헤더 ── */
+    header{padding:16px 48px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #1e2025;position:sticky;top:0;background:#111214;z-index:100;}
+    .logo{font-size:20px;font-weight:700;color:#fff;letter-spacing:-.5px;cursor:pointer;}
+    .logo span{color:#ff6b2b;}
+    nav{display:flex;gap:24px;}
+    nav a{font-size:13px;color:#555;cursor:pointer;padding:4px 0;border-bottom:2px solid transparent;transition:all .2s;}
+    nav a:hover{color:#aaa;}
+    nav a.active{color:#fff;border-bottom-color:#ff6b2b;}
+
+    /* ── 레이아웃 ── */
+    main{max-width:860px;margin:0 auto;padding:52px 24px;}
+    .view{display:none;}
+    .view.active{display:block;}
+
+    /* ── 히어로 ── */
+    .hero{margin-bottom:40px;}
+    .hero h1{font-size:30px;font-weight:700;color:#fff;margin-bottom:8px;letter-spacing:-.5px;}
+    .hero h1 span{color:#ff6b2b;}
+    .hero p{font-size:14px;color:#555;}
+
+    /* ── 입력 카드 ── */
+    .input-card{background:#1a1b1e;border:1px solid #2a2b30;border-radius:14px;overflow:hidden;margin-bottom:16px;}
+    .input-tabs{display:flex;border-bottom:1px solid #2a2b30;}
+    .tab{padding:11px 18px;font-size:13px;color:#555;cursor:pointer;border-bottom:2px solid transparent;transition:all .2s;white-space:nowrap;}
+    .tab.active{color:#ff6b2b;border-bottom-color:#ff6b2b;}
+    .tab-content{padding:18px;}
+    textarea{width:100%;background:transparent;border:none;outline:none;color:#ddd;font-size:14px;resize:none;height:100px;line-height:1.7;}
+    textarea::placeholder{color:#444;}
+    .feedback-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+    .feedback-row label{font-size:11px;color:#555;letter-spacing:.5px;display:block;margin-bottom:6px;}
+
+    /* ── 이미지 업로드 ── */
+    .upload-wrap{position:relative;}
+    label.upload-area{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100px;border:1.5px dashed #2a2b30;border-radius:10px;cursor:pointer;gap:8px;transition:border-color .2s;color:#555;}
+    label.upload-area:hover{border-color:#ff6b2b;color:#ff6b2b;}
+    .upload-btn-label{background:#ff6b2b;color:#fff;border-radius:6px;padding:5px 14px;font-size:12px;font-weight:600;}
+    .image-preview{display:none;position:relative;height:100px;border-radius:10px;overflow:hidden;background:#0d0e10;}
+    .image-preview img{width:100%;height:100%;object-fit:contain;}
+    .remove-btn{position:absolute;top:6px;right:6px;background:#111214cc;border:1px solid #333;border-radius:5px;color:#888;font-size:11px;padding:2px 7px;cursor:pointer;}
+    .remove-btn:hover{color:#ff6b2b;}
+
+    /* ── 하단 컨트롤 ── */
+    .input-controls{display:flex;justify-content:space-between;align-items:center;padding:12px 18px;border-top:1px solid #2a2b30;gap:12px;}
+    .depth-btns{display:flex;gap:6px;}
+    .depth-btn{background:none;border:1px solid #2a2b30;border-radius:20px;padding:5px 13px;font-size:12px;color:#555;cursor:pointer;transition:all .2s;}
+    .depth-btn.active{background:#ff6b2b15;border-color:#ff6b2b55;color:#ff6b2b;}
+    .analyze-btn{background:#ff6b2b;color:#fff;border:none;border-radius:8px;padding:9px 22px;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;}
+    .analyze-btn:hover{background:#e55a1f;}
+    .analyze-btn:disabled{background:#444;cursor:not-allowed;}
+
+    /* ── 로딩 ── */
+    .loading{display:none;text-align:center;padding:48px 0;color:#555;}
+    .spinner{width:30px;height:30px;border:3px solid #2a2b30;border-top-color:#ff6b2b;border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 14px;}
+    @keyframes spin{to{transform:rotate(360deg);}}
+
+    /* ── 에러 ── */
+    .error-box{display:none;background:#2a1010;border:1px solid #ff444433;border-radius:10px;padding:14px 18px;color:#ff6666;font-size:13px;margin-bottom:16px;}
+
+    /* ── 결과 ── */
+    #result{display:none;}
+    .result-header{display:flex;align-items:center;gap:10px;margin-bottom:16px;}
+    .danwon-badge{font-size:11px;font-weight:700;padding:3px 10px;border-radius:20px;letter-spacing:.5px;}
+    .mode-badge{font-size:11px;padding:3px 10px;border-radius:20px;background:#1a1b1e;border:1px solid #2a2b30;color:#666;}
+
+    .unit-badges{margin-bottom:16px;}
+    .unit-badge{display:inline-flex;align-items:center;gap:5px;background:#ff6b2b0d;border:1px solid #ff6b2b22;border-radius:6px;padding:4px 9px;font-size:11px;color:#ff6b2b;margin:0 4px 4px 0;}
+
+    .summary-box{background:#1a1b1e;border:1px solid #2a2b30;border-left:3px solid #ff6b2b;border-radius:10px;padding:14px 18px;margin-bottom:16px;}
+    .box-label{font-size:10px;color:#ff6b2b;text-transform:uppercase;letter-spacing:1.2px;margin-bottom:5px;}
+    .summary-box p{font-size:13px;color:#bbb;line-height:1.6;}
+
+    .steps{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:28px;}
+    .step{background:#1a1b1e;border:1px solid #2a2b30;border-radius:8px;padding:7px 13px;font-size:12px;color:#999;}
+    .step b{color:#ff6b2b;margin-right:4px;}
+
+    .section-title{font-size:10px;color:#444;text-transform:uppercase;letter-spacing:1.2px;margin-bottom:12px;}
+
+    /* ── 공식 카드 ── */
+    .cards{display:flex;flex-direction:column;gap:12px;margin-bottom:40px;}
+    .card{background:#1a1b1e;border:1px solid #2a2b30;border-radius:14px;padding:20px;transition:border-color .2s;}
+    .card:hover{border-color:#ff6b2b22;}
+    .card-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;}
+    .card-title{font-size:15px;font-weight:600;color:#fff;}
+    .bookmark-btn{background:none;border:none;font-size:17px;cursor:pointer;color:#333;transition:color .2s;line-height:1;}
+    .bookmark-btn.active,.bookmark-btn:hover{color:#ff6b2b;}
+    .formula-box{background:#111214;border:1px solid #2a2b30;border-radius:8px;padding:12px;font-family:'Courier New',monospace;font-size:15px;color:#ff6b2b;text-align:center;margin-bottom:14px;letter-spacing:.5px;}
+    .card-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px;}
+    .card-section .sec-label{font-size:10px;color:#444;text-transform:uppercase;letter-spacing:1px;margin-bottom:5px;}
+    .card-section p{font-size:12px;color:#999;line-height:1.7;}
+
+    /* ── 변수 설명 테이블 ── */
+    .var-table{width:100%;border-collapse:collapse;font-size:12px;margin-bottom:14px;}
+    .var-table th{text-align:left;color:#444;font-size:10px;letter-spacing:.8px;padding:4px 8px 4px 0;border-bottom:1px solid #1e1e22;text-transform:uppercase;}
+    .var-table td{padding:5px 8px 5px 0;border-bottom:1px solid #1a1a1e;color:#888;vertical-align:top;}
+    .var-table tr:last-child td{border:none;}
+    .var-sym{color:#79b8ff;font-family:'Courier New',monospace;font-weight:600;}
+    .var-unit{color:#b392f0;}
+
+    .tags{display:flex;flex-wrap:wrap;gap:5px;}
+    .tag{background:#111214;border:1px solid #2a2b30;border-radius:20px;padding:3px 10px;font-size:11px;color:#555;cursor:pointer;transition:all .2s;}
+    .tag:hover{border-color:#ff6b2b;color:#ff6b2b;}
+
+    /* ── 즐겨찾기 ── */
+    .favs-section{border-top:1px solid #1e2025;padding-top:28px;margin-top:8px;}
+    .favs-list{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px;min-height:32px;}
+    .fav-chip{background:#1a1b1e;border:1px solid #2a2b30;border-radius:8px;padding:6px 12px;font-size:12px;color:#bbb;display:flex;align-items:center;gap:6px;cursor:pointer;}
+    .fav-chip:hover{border-color:#ff6b2b22;}
+    .fav-chip .star{color:#ff6b2b;font-size:11px;}
+    .fav-chip .del{color:#333;font-size:10px;}
+    .fav-empty{font-size:12px;color:#333;}
+
+    /* ── 히스토리 뷰 ── */
+    .view-title{font-size:22px;font-weight:700;color:#fff;margin-bottom:6px;}
+    .view-sub{font-size:13px;color:#555;margin-bottom:28px;}
+    .history-list{display:flex;flex-direction:column;gap:10px;}
+    .history-item{background:#1a1b1e;border:1px solid #2a2b30;border-radius:12px;padding:16px 18px;cursor:pointer;transition:border-color .2s;}
+    .history-item:hover{border-color:#ff6b2b55;}
+    .history-item.open{border-color:#ff6b2b;}
+    .hi-top{display:flex;align-items:center;gap:8px;margin-bottom:6px;}
+    .hi-date{font-size:11px;color:#444;margin-left:auto;}
+    .hi-summary{font-size:13px;color:#bbb;line-height:1.5;margin-bottom:8px;}
+    .hi-formulas{display:flex;flex-wrap:wrap;gap:5px;}
+    .hi-tag{background:#111214;border:1px solid #222;border-radius:4px;padding:2px 8px;font-size:11px;color:#555;}
+    .hi-detail{margin-top:14px;padding-top:14px;border-top:1px solid #2a2b30;}
+    .history-empty{text-align:center;padding:60px 0;color:#333;font-size:14px;}
+
+    /* ── 시험 대비 뷰 ── */
+    .quiz-wrap{max-width:560px;margin:0 auto;}
+    .quiz-info{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;}
+    .quiz-score{font-size:13px;color:#666;}
+    .quiz-score span{color:#ff6b2b;font-weight:700;}
+    .quiz-card{background:#1a1b1e;border:1px solid #2a2b30;border-radius:16px;padding:32px;text-align:center;min-height:220px;display:flex;flex-direction:column;justify-content:center;gap:16px;}
+    .quiz-front .quiz-formula{font-family:'Courier New',monospace;font-size:22px;color:#ff6b2b;margin-bottom:8px;}
+    .quiz-front .quiz-hint{font-size:12px;color:#444;}
+    .quiz-back .quiz-name{font-size:20px;font-weight:700;color:#fff;margin-bottom:10px;}
+    .quiz-back .quiz-desc{font-size:13px;color:#999;line-height:1.6;}
+    .quiz-btn-row{display:flex;gap:10px;justify-content:center;margin-top:20px;}
+    .q-btn{border:none;border-radius:8px;padding:10px 28px;font-size:13px;font-weight:600;cursor:pointer;}
+    .q-reveal{background:#2a2b30;color:#bbb;}
+    .q-reveal:hover{background:#333;}
+    .q-ok{background:#10b98122;border:1px solid #10b98155;color:#10b981;}
+    .q-no{background:#ef444422;border:1px solid #ef444455;color:#ef4444;}
+    .quiz-empty{text-align:center;padding:60px 0;color:#333;font-size:14px;}
+    .quiz-done{text-align:center;padding:40px 0;}
+    .quiz-done .score-big{font-size:48px;font-weight:800;color:#ff6b2b;margin-bottom:8px;}
+    .quiz-done p{color:#666;font-size:14px;margin-bottom:24px;}
+    .quiz-restart{background:#ff6b2b;color:#fff;border:none;border-radius:8px;padding:10px 24px;font-size:13px;font-weight:600;cursor:pointer;}
+
+    /* ── 단원 색상 ── */
+    .d-유체역학{background:#3b82f615;color:#3b82f6;border:1px solid #3b82f633;}
+    .d-열역학{background:#ef444415;color:#ef4444;border:1px solid #ef444433;}
+    .d-재료역학{background:#8b5cf615;color:#8b5cf6;border:1px solid #8b5cf633;}
+    .d-동역학{background:#10b98115;color:#10b981;border:1px solid #10b98133;}
+    .d-기계설계{background:#f59e0b15;color:#f59e0b;border:1px solid #f59e0b33;}
+    .d-진동학{background:#ec489915;color:#ec4899;border:1px solid #ec489933;}
+    .d-제어공학{background:#06b6d415;color:#06b6d4;border:1px solid #06b6d433;}
+    .d-기타{background:#6b728015;color:#6b7280;border:1px solid #6b728033;}
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo" onclick="showView('home')">Formula<span>Lens</span></div>
+  <nav>
+    <a class="active" onclick="showView('home')">홈</a>
+    <a onclick="showView('history')">히스토리</a>
+    <a onclick="showView('quiz')">시험 대비</a>
+  </nav>
+</header>
+
+<main>
+
+<!-- ══════════════════════════════════════════
+     홈 뷰
+══════════════════════════════════════════ -->
+<div id="view-home" class="view active">
+
+  <div class="hero">
+    <h1>공학 문제를 <span>공식으로</span> 해부하다</h1>
+    <p>문제를 입력하면 AI가 필요한 공식·개념·변수를 카드로 분석해드려요</p>
+  </div>
+
+  <!-- 입력 카드 -->
+  <div class="input-card">
+    <div class="input-tabs">
+      <div class="tab active" onclick="switchTab('text',this)">텍스트 입력</div>
+      <div class="tab" onclick="switchTab('image',this)">이미지 업로드</div>
+      <div class="tab" onclick="switchTab('feedback',this)">오답 분석</div>
+    </div>
+    <div class="tab-content">
+
+      <!-- 텍스트 패널 -->
+      <div id="panel-text">
+        <textarea id="problem-input" placeholder="문제를 입력하세요&#10;예) 단면적 0.01m²인 파이프, 유속 2m/s일 때 단면적 0.005m²인 구간의 유속과 압력 변화를 구하시오."></textarea>
+      </div>
+
+      <!-- 이미지 패널 -->
+      <div id="panel-image" style="display:none;">
+        <label for="image-input" id="upload-area" class="upload-area">
+          <div style="font-size:26px;">🖼️</div>
+          <div style="font-size:13px;">드래그하거나 클릭해서 이미지 선택</div>
+          <span class="upload-btn-label">📁 파일 선택</span>
+          <div style="font-size:11px;color:#444;">PNG · JPG · WEBP</div>
+        </label>
+        <input type="file" id="image-input" accept="image/*" style="display:none">
+        <div class="image-preview" id="image-preview">
+          <img id="preview-img" src="" alt="">
+          <button class="remove-btn" onclick="removeImage()">✕</button>
+        </div>
+      </div>
+
+      <!-- 오답 분석 패널 -->
+      <div id="panel-feedback" style="display:none;">
+        <div class="feedback-row">
+          <div>
+            <label>원래 문제</label>
+            <textarea id="fb-problem" placeholder="풀었던 문제를 입력하세요" style="height:80px;"></textarea>
+          </div>
+          <div>
+            <label>내 풀이</label>
+            <textarea id="fb-solution" placeholder="본인의 풀이 과정을 입력하세요" style="height:80px;"></textarea>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- 하단 컨트롤 -->
+    <div class="input-controls">
+      <div class="depth-btns" id="depth-btns">
+        <button class="depth-btn" data-depth="1" onclick="setDepth(1,this)">💡 힌트만</button>
+        <button class="depth-btn active" data-depth="2" onclick="setDepth(2,this)">📚 공식 해설</button>
+        <button class="depth-btn" data-depth="3" onclick="setDepth(3,this)">📝 전체 해설</button>
+      </div>
+      <button class="analyze-btn" id="analyze-btn" onclick="analyze()">분석하기 →</button>
+    </div>
+  </div>
+
+  <!-- 로딩 -->
+  <div class="loading" id="loading">
+    <div class="spinner"></div>
+    <div>AI가 공식을 분석하는 중...</div>
+  </div>
+
+  <!-- 에러 -->
+  <div class="error-box" id="error-box"></div>
+
+  <!-- 결과 -->
+  <div id="result">
+    <div class="result-header">
+      <span class="danwon-badge" id="danwon-badge"></span>
+      <span class="mode-badge" id="mode-badge"></span>
+    </div>
+    <div class="unit-badges" id="unit-badges" style="display:none;"></div>
+    <div class="summary-box">
+      <div class="box-label" id="summary-label">문제 요약</div>
+      <p id="summary-text"></p>
+    </div>
+    <div class="steps" id="steps-list"></div>
+    <div class="section-title">풀이에 사용된 공식</div>
+    <div class="cards" id="cards-list"></div>
+  </div>
+
+  <!-- 즐겨찾기 -->
+  <div class="favs-section">
+    <div class="section-title">즐겨찾기</div>
+    <div class="favs-list" id="favs-list"></div>
+  </div>
+
+</div><!-- /view-home -->
+
+
+<!-- ══════════════════════════════════════════
+     히스토리 뷰
+══════════════════════════════════════════ -->
+<div id="view-history" class="view">
+  <div class="view-title">히스토리</div>
+  <div class="view-sub">분석했던 문제들이 자동으로 저장돼요</div>
+  <div class="history-list" id="history-list"></div>
+</div>
+
+
+<!-- ══════════════════════════════════════════
+     시험 대비 뷰
+══════════════════════════════════════════ -->
+<div id="view-quiz" class="view">
+  <div class="view-title">시험 대비</div>
+  <div class="view-sub">즐겨찾기한 공식으로 플래시카드 퀴즈를 풀어보세요</div>
+  <div class="quiz-wrap" id="quiz-wrap"></div>
+</div>
+
+</main>
+
+<script>
+// ══════════════════════════════════════════════════════════════
+// 상태
+// ══════════════════════════════════════════════════════════════
+let currentTab   = 'text';
+let currentDepth = 2;
+let uploadedBase64 = null;
+let uploadedMime   = null;
+
+// ══════════════════════════════════════════════════════════════
+// 뷰 전환
+// ══════════════════════════════════════════════════════════════
+function showView(name) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById('view-' + name).classList.add('active');
+  document.querySelectorAll('nav a').forEach((a, i) => {
+    a.classList.toggle('active', ['home','history','quiz'][i] === name);
+  });
+  if (name === 'history') renderHistory();
+  if (name === 'quiz')    renderQuiz();
+}
+
+// ══════════════════════════════════════════════════════════════
+// 입력 탭 전환
+// ══════════════════════════════════════════════════════════════
+function switchTab(type, el) {
+  currentTab = type;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  ['text','image','feedback'].forEach(t => {
+    document.getElementById('panel-' + t).style.display = t === type ? 'block' : 'none';
+  });
+  // 오답분석 탭이면 깊이 선택 숨김
+  document.getElementById('depth-btns').style.display = type === 'feedback' ? 'none' : 'flex';
+}
+
+// ══════════════════════════════════════════════════════════════
+// 풀이 깊이
+// ══════════════════════════════════════════════════════════════
+function setDepth(d, el) {
+  currentDepth = d;
+  document.querySelectorAll('.depth-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+}
+
+// ══════════════════════════════════════════════════════════════
+// 이미지 처리
+// ══════════════════════════════════════════════════════════════
+function handleImageFile(file) {
+  if (!file || !file.type.startsWith('image/')) return;
+  uploadedMime = file.type;
+  const reader = new FileReader();
+  reader.onload = e => {
+    uploadedBase64 = e.target.result.split(',')[1];
+    document.getElementById('preview-img').src = e.target.result;
+    document.getElementById('upload-area').style.display   = 'none';
+    document.getElementById('image-preview').style.display = 'block';
+  };
+  reader.readAsDataURL(file);
+}
+
+function removeImage() {
+  uploadedBase64 = null; uploadedMime = null;
+  document.getElementById('image-input').value = '';
+  document.getElementById('preview-img').src   = '';
+  document.getElementById('image-preview').style.display = 'none';
+  document.getElementById('upload-area').style.display   = 'flex';
+}
+
+// ══════════════════════════════════════════════════════════════
+// 분석 요청
+// ══════════════════════════════════════════════════════════════
+async function analyze() {
+  let body = {};
+
+  if (currentTab === 'feedback') {
+    const problem  = document.getElementById('fb-problem').value.trim();
+    const solution = document.getElementById('fb-solution').value.trim();
+    if (!problem || !solution) { alert('문제와 풀이를 모두 입력해주세요.'); return; }
+    body = { problem, user_solution: solution, mode: 'feedback', depth: 2 };
+
+  } else if (currentTab === 'image') {
+    if (!uploadedBase64) { alert('이미지를 업로드해주세요.'); return; }
+    body = { image: uploadedBase64, mime: uploadedMime, depth: currentDepth };
+
+  } else {
+    const problem = document.getElementById('problem-input').value.trim();
+    if (!problem) { alert('문제를 입력해주세요.'); return; }
+    body = { problem, depth: currentDepth };
+  }
+
+  document.getElementById('result').style.display    = 'none';
+  document.getElementById('error-box').style.display = 'none';
+  document.getElementById('loading').style.display   = 'block';
+  document.getElementById('analyze-btn').disabled    = true;
+
+  try {
+    const resp = await fetch('/analyze', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data.error || '서버 오류');
+    renderResult(data, body);
+    saveHistory(data, body);
+  } catch (err) {
+    const box = document.getElementById('error-box');
+    box.textContent = '오류: ' + err.message;
+    box.style.display = 'block';
+  } finally {
+    document.getElementById('loading').style.display = 'none';
+    document.getElementById('analyze-btn').disabled  = false;
+  }
+}
+
+// ══════════════════════════════════════════════════════════════
+// 결과 렌더링
+// ══════════════════════════════════════════════════════════════
+const DANWON_CLASS = {
+  '유체역학':'d-유체역학','열역학':'d-열역학','재료역학':'d-재료역학',
+  '동역학':'d-동역학','기계설계':'d-기계설계','진동학':'d-진동학',
+  '제어공학':'d-제어공학','기타':'d-기타'
+};
+
+function renderResult(data, body) {
+  const isFeedback = data.mode === 'feedback';
+
+  // 단원 배지
+  const db = document.getElementById('danwon-badge');
+  const dc = DANWON_CLASS[data.단원] || 'd-기타';
+  db.className = 'danwon-badge ' + dc;
+  db.textContent = data.단원 || '';
+
+  // 모드 배지
+  const mb = document.getElementById('mode-badge');
+  const depthLabel = { 1:'💡 힌트', 2:'📚 공식 해설', 3:'📝 전체 해설' };
+  mb.textContent = isFeedback ? '🔍 오답 분석' : (depthLabel[body.depth] || '');
+
+  // 단위 변환
+  const ub = document.getElementById('unit-badges');
+  if (data.단위_변환 && data.단위_변환.length > 0) {
+    ub.innerHTML = data.단위_변환.map(u =>
+      `<span class="unit-badge">⚙ ${u.원래값} → ${u.변환값}</span>`).join('');
+    ub.style.display = 'block';
+  } else { ub.style.display = 'none'; }
+
+  // 요약
+  document.getElementById('summary-label').textContent = isFeedback ? '오류 분석' : '문제 요약';
+  document.getElementById('summary-text').textContent = data.문제_요약;
+
+  // 풀이 순서
+  document.getElementById('steps-list').innerHTML = data.풀이_순서.map((s, i) =>
+    `<div class="step"><b>${i+1}.</b>${s.replace(/^\d+\.\s*/,'')}</div>`).join('');
+
+  // 공식 카드
+  const favs = getFavs();
+  document.getElementById('cards-list').innerHTML = data.필요한_공식.map(f => {
+    const saved = favs.some(v => v.공식명 === f.공식명);
+    const varRows = (f.변수_설명 || []).map(v =>
+      `<tr><td class="var-sym">${v.변수}</td><td class="var-unit">${v.단위}</td><td>${v.설명}</td></tr>`
+    ).join('');
+    const varTable = varRows
+      ? `<table class="var-table"><thead><tr><th>변수</th><th>단위</th><th>설명</th></tr></thead><tbody>${varRows}</tbody></table>`
+      : '';
+    const tags = (f.관련_개념||[]).map(t =>
+      `<div class="tag" onclick="fillTag('${esc(t)}')">${t}</div>`).join('');
+    return `
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">${f.공식명}</div>
+          <button class="bookmark-btn ${saved?'active':''}"
+            onclick="toggleFav(this,'${esc(f.공식명)}','${esc(f.수식)}','${esc(f.개념_설명)}','${esc(data.단원)}')">
+            ${saved?'★':'☆'}
+          </button>
+        </div>
+        <div class="formula-box">${f.수식}</div>
+        ${varTable}
+        <div class="card-row">
+          <div class="card-section"><div class="sec-label">개념 설명</div><p>${f.개념_설명}</p></div>
+          <div class="card-section"><div class="sec-label">이 문제에서의 활용</div><p>${f.이_문제에서_활용}</p></div>
+        </div>
+        <div class="tags">${tags}</div>
+      </div>`;
+  }).join('');
+
+  document.getElementById('result').style.display = 'block';
+  renderFavs();
+}
+
+function esc(s) { return (s||'').replace(/'/g,"\\'").replace(/"/g,'&quot;'); }
+
+function fillTag(tag) {
+  switchTab('text', document.querySelectorAll('.tab')[0]);
+  const ta = document.getElementById('problem-input');
+  ta.value = ''; ta.placeholder = `"${tag}" 관련 문제를 입력해보세요`;
+  ta.focus();
+}
+
+// ══════════════════════════════════════════════════════════════
+// 즐겨찾기 (공식 전체 데이터 저장)
+// ══════════════════════════════════════════════════════════════
+function getFavs()        { return JSON.parse(localStorage.getItem('fl_favs2') || '[]'); }
+function saveFavs(f)      { localStorage.setItem('fl_favs2', JSON.stringify(f)); }
+
+function toggleFav(btn, name, formula, desc, danwon) {
+  let favs = getFavs();
+  const idx = favs.findIndex(v => v.공식명 === name);
+  if (idx === -1) {
+    favs.push({ 공식명: name, 수식: formula, 개념_설명: desc, 단원: danwon });
+    btn.textContent = '★'; btn.classList.add('active');
+  } else {
+    favs.splice(idx, 1);
+    btn.textContent = '☆'; btn.classList.remove('active');
+  }
+  saveFavs(favs); renderFavs();
+}
+
+function removeFav(name) {
+  saveFavs(getFavs().filter(v => v.공식명 !== name));
+  document.querySelectorAll('.bookmark-btn').forEach(b => {
+    if (b.getAttribute('onclick') && b.getAttribute('onclick').includes(esc(name))) {
+      b.textContent = '☆'; b.classList.remove('active');
+    }
+  });
+  renderFavs();
+}
+
+function renderFavs() {
+  const favs = getFavs();
+  const el   = document.getElementById('favs-list');
+  if (!favs.length) { el.innerHTML = '<span class="fav-empty">★ 버튼으로 공식을 저장해보세요</span>'; return; }
+  el.innerHTML = favs.map(f => `
+    <div class="fav-chip" onclick="removeFav('${esc(f.공식명)}')">
+      <span class="star">★</span>${f.공식명}
+      <span class="del">✕</span>
+    </div>`).join('');
+}
+
+// ══════════════════════════════════════════════════════════════
+// 히스토리
+// ══════════════════════════════════════════════════════════════
+function getHistory()   { return JSON.parse(localStorage.getItem('fl_history') || '[]'); }
+function saveHistory(data, body) {
+  const hist = getHistory();
+  hist.unshift({
+    id:      Date.now(),
+    date:    new Date().toLocaleDateString('ko-KR'),
+    단원:    data.단원 || '',
+    요약:    data.문제_요약 || '',
+    공식들:  (data.필요한_공식||[]).map(f => f.공식명),
+    mode:    data.mode,
+    depth:   body.depth || 2,
+    problem: body.problem || '[이미지]',
+    result:  data
+  });
+  localStorage.setItem('fl_history', JSON.stringify(hist.slice(0, 50)));
+}
+
+function loadFromHistory(problem, mode) {
+  showView('home');
+  const tabs = document.querySelectorAll('.tab');
+  if (mode === 'feedback') {
+    switchTab('feedback', tabs[2]);
+    document.getElementById('fb-problem').value = problem;
+  } else {
+    switchTab('text', tabs[0]);
+    document.getElementById('problem-input').value = problem;
+  }
+}
+
+function buildHistoryDetail(h) {
+  const depthLabel = { 1:'💡 힌트만', 2:'📚 공식 해설', 3:'📝 전체 해설' };
+  const dl = h.mode === 'feedback' ? '🔍 오답 분석' : (depthLabel[h.depth] || '📚 공식 해설');
+  const isImg = !h.problem || h.problem === '[이미지]';
+  const probLine = isImg ? '📷 이미지로 분석한 문제' : `<b>문제:</b> ${h.problem}`;
+  const data = h.result;
+  let cards = '';
+  if (data && data.필요한_공식 && data.필요한_공식.length) {
+    cards = data.필요한_공식.map(f => {
+      const varRows = (f.변수_설명||[]).map(v =>
+        `<tr><td class="var-sym">${v.변수}</td><td class="var-unit">${v.단위}</td><td>${v.설명}</td></tr>`
+      ).join('');
+      const varTable = varRows
+        ? `<table class="var-table"><thead><tr><th>변수</th><th>단위</th><th>설명</th></tr></thead><tbody>${varRows}</tbody></table>` : '';
+      return `
+        <div class="card" style="margin-top:10px;">
+          <div class="card-header"><div class="card-title">${f.공식명}</div></div>
+          <div class="formula-box">${f.수식}</div>
+          ${varTable}
+          ${f.개념_설명 ? `<div class="card-row"><div class="card-section"><div class="sec-label">개념 설명</div><p>${f.개념_설명}</p></div>${f.이_문제에서_활용?`<div class="card-section"><div class="sec-label">이 문제에서의 활용</div><p>${f.이_문제에서_활용}</p></div>`:''}</div>` : ''}
+        </div>`;
+    }).join('');
+  }
+  const steps = data && data.풀이_순서 && data.풀이_순서.length
+    ? `<div style="margin-top:12px;"><div class="sec-label">풀이 순서</div>${data.풀이_순서.map((s,i)=>`<div class="step"><b>${i+1}.</b>${s.replace(/^\d+\.\s*/,'')}</div>`).join('')}</div>` : '';
+  return `
+    <div class="hi-detail">
+      <div style="font-size:12px;color:#ff6b2b;margin-bottom:8px;">${dl}</div>
+      <div style="font-size:13px;color:#bbb;margin-bottom:10px;white-space:pre-wrap;">${probLine}</div>
+      ${cards}${steps}
+    </div>`;
+}
+
+function renderHistory() {
+  const hist = getHistory();
+  const el   = document.getElementById('history-list');
+  el.innerHTML = '';
+  if (!hist.length) {
+    el.innerHTML = '<div class="history-empty">아직 분석한 문제가 없어요<br>홈에서 문제를 분석해보세요</div>';
+    return;
+  }
+  hist.forEach(h => {
+    const dc = DANWON_CLASS[h.단원] || 'd-기타';
+    const depthLabel = { 1:'💡 힌트', 2:'📚 공식 해설', 3:'📝 전체 해설' };
+    const modeLabel = h.mode === 'feedback' ? '🔍 오답 분석' : (depthLabel[h.depth] || '📐 분석');
+
+    const item = document.createElement('div');
+    item.className = 'history-item';
+    item.innerHTML = `
+      <div class="hi-top">
+        <span class="danwon-badge ${dc}" style="font-size:10px;padding:2px 8px;">${h.단원}</span>
+        <span class="mode-badge" style="font-size:10px;padding:2px 8px;">${modeLabel}</span>
+        <span class="hi-date">${h.date}</span>
+      </div>
+      <div class="hi-summary">${h.요약}</div>
+      <div class="hi-formulas">${h.공식들.map(n=>`<span class="hi-tag">${n}</span>`).join('')}</div>`;
+
+    item.addEventListener('click', () => {
+      if (!h.result) return;
+      showView('home');
+      renderResult(h.result, { depth: h.depth || 2, problem: h.problem });
+    });
+    el.appendChild(item);
+  });
+}
+
+// ══════════════════════════════════════════════════════════════
+// 시험 대비 (플래시카드 퀴즈)
+// ══════════════════════════════════════════════════════════════
+let quizDeck  = [];
+let quizIdx   = 0;
+let quizRight = 0;
+let quizFlipped = false;
+
+function renderQuiz() {
+  const favs = getFavs();
+  const el   = document.getElementById('quiz-wrap');
+
+  if (!favs.length) {
+    el.innerHTML = '<div class="quiz-empty">즐겨찾기한 공식이 없어요<br>홈에서 ★ 버튼을 눌러 공식을 저장해보세요</div>';
+    return;
+  }
+
+  // 셔플
+  quizDeck    = [...favs].sort(() => Math.random() - .5);
+  quizIdx     = 0;
+  quizRight   = 0;
+  quizFlipped = false;
+  showQuizCard();
+}
+
+function showQuizCard() {
+  const el = document.getElementById('quiz-wrap');
+  if (quizIdx >= quizDeck.length) {
+    const pct = Math.round(quizRight / quizDeck.length * 100);
+    el.innerHTML = `
+      <div class="quiz-done">
+        <div class="score-big">${pct}%</div>
+        <p>${quizDeck.length}문제 중 ${quizRight}개 맞힘</p>
+        <button class="quiz-restart" onclick="renderQuiz()">다시 풀기</button>
+      </div>`;
+    return;
+  }
+
+  const f   = quizDeck[quizIdx];
+  const dc  = DANWON_CLASS[f.단원] || 'd-기타';
+  quizFlipped = false;
+
+  el.innerHTML = `
+    <div class="quiz-info">
+      <span class="danwon-badge ${dc}" style="font-size:11px;padding:3px 10px;">${f.단원}</span>
+      <span class="quiz-score">${quizIdx+1} / ${quizDeck.length} &nbsp;|&nbsp; 정답 <span>${quizRight}</span></span>
+    </div>
+    <div class="quiz-card" id="quiz-card">
+      <div class="quiz-front">
+        <div class="quiz-formula">${f.수식}</div>
+        <div class="quiz-hint">이 공식의 이름은?</div>
+      </div>
+    </div>
+    <div class="quiz-btn-row">
+      <button class="q-btn q-reveal" onclick="flipCard()">정답 확인</button>
+    </div>`;
+}
+
+function flipCard() {
+  if (quizFlipped) return;
+  quizFlipped = true;
+  const f  = quizDeck[quizIdx];
+  document.getElementById('quiz-card').innerHTML = `
+    <div class="quiz-back">
+      <div class="quiz-name">${f.공식명}</div>
+      <div class="quiz-desc">${f.개념_설명}</div>
+    </div>`;
+  document.querySelector('.quiz-btn-row').innerHTML = `
+    <button class="q-btn q-no" onclick="nextQuiz(false)">몰랐다</button>
+    <button class="q-btn q-ok" onclick="nextQuiz(true)">알았다 ✓</button>`;
+}
+
+function nextQuiz(correct) {
+  if (correct) quizRight++;
+  quizIdx++;
+  showQuizCard();
+}
+
+// ══════════════════════════════════════════════════════════════
+// 초기화
+// ══════════════════════════════════════════════════════════════
+document.addEventListener('DOMContentLoaded', () => {
+  renderFavs();
+
+  document.getElementById('problem-input').addEventListener('keydown', e => {
+    if (e.key === 'Enter' && e.ctrlKey) analyze();
+  });
+
+  document.getElementById('image-input').addEventListener('change', e => {
+    handleImageFile(e.target.files[0]);
+  });
+
+  const area = document.getElementById('upload-area');
+  area.addEventListener('dragover', e => { e.preventDefault(); area.style.borderColor='#ff6b2b'; });
+  area.addEventListener('dragleave', () => area.style.borderColor = '');
+  area.addEventListener('drop', e => {
+    e.preventDefault(); area.style.borderColor = '';
+    handleImageFile(e.dataTransfer.files[0]);
+  });
+});
+</script>
+</body>
+</html>

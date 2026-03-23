@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FormulaLens 서비스 기획서</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #111214;
+      color: #e8e8e8;
+      font-family: 'Segoe UI', 'Apple SD Gothic Neo', sans-serif;
+      line-height: 1.7;
+      padding: 48px 24px;
+    }
+
+    .doc {
+      max-width: 820px;
+      margin: 0 auto;
+    }
+
+    /* 커버 */
+    .cover {
+      text-align: center;
+      padding: 64px 0 80px;
+      border-bottom: 1px solid #2a2a2e;
+      margin-bottom: 64px;
+    }
+
+    .cover .badge {
+      display: inline-block;
+      background: #FF6B2B22;
+      color: #FF6B2B;
+      border: 1px solid #FF6B2B55;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 2px;
+      padding: 4px 14px;
+      border-radius: 100px;
+      margin-bottom: 28px;
+      text-transform: uppercase;
+    }
+
+    .cover h1 {
+      font-size: 52px;
+      font-weight: 800;
+      letter-spacing: -1.5px;
+      margin-bottom: 6px;
+    }
+
+    .cover h1 span { color: #FF6B2B; }
+
+    .cover .subtitle {
+      font-size: 17px;
+      color: #888;
+      margin-bottom: 36px;
+    }
+
+    .cover .meta {
+      display: flex;
+      justify-content: center;
+      gap: 32px;
+      font-size: 13px;
+      color: #666;
+    }
+
+    .cover .meta strong { color: #aaa; }
+
+    /* 섹션 */
+    .section {
+      margin-bottom: 72px;
+    }
+
+    .section-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 3px;
+      color: #FF6B2B;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .section h2 {
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      margin-bottom: 28px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid #222;
+    }
+
+    /* 카드 그리드 */
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .card {
+      background: #18191d;
+      border: 1px solid #252528;
+      border-radius: 12px;
+      padding: 22px 20px;
+    }
+
+    .card .icon {
+      font-size: 24px;
+      margin-bottom: 12px;
+    }
+
+    .card h3 {
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      color: #fff;
+    }
+
+    .card p {
+      font-size: 13px;
+      color: #888;
+      line-height: 1.6;
+    }
+
+    /* 흐름도 */
+    .flow {
+      display: flex;
+      align-items: center;
+      gap: 0;
+      background: #18191d;
+      border: 1px solid #252528;
+      border-radius: 12px;
+      padding: 32px 24px;
+      overflow-x: auto;
+    }
+
+    .flow-step {
+      flex: 1;
+      min-width: 120px;
+      text-align: center;
+    }
+
+    .flow-box {
+      background: #111214;
+      border: 1px solid #333;
+      border-radius: 10px;
+      padding: 14px 12px;
+    }
+
+    .flow-box .step-num {
+      font-size: 10px;
+      font-weight: 700;
+      color: #FF6B2B;
+      letter-spacing: 1px;
+      margin-bottom: 6px;
+    }
+
+    .flow-box .step-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: #fff;
+      margin-bottom: 4px;
+    }
+
+    .flow-box .step-desc {
+      font-size: 11px;
+      color: #666;
+    }
+
+    .flow-box.highlight {
+      border-color: #FF6B2B55;
+      background: #FF6B2B0d;
+    }
+
+    .flow-box.highlight .step-title { color: #FF6B2B; }
+
+    .flow-arrow {
+      color: #444;
+      font-size: 18px;
+      padding: 0 8px;
+      flex-shrink: 0;
+    }
+
+    /* 테이블 */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+
+    thead th {
+      background: #1c1d21;
+      color: #888;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      padding: 12px 16px;
+      text-align: left;
+    }
+
+    tbody td {
+      padding: 14px 16px;
+      border-bottom: 1px solid #1e1e22;
+      vertical-align: top;
+    }
+
+    tbody tr:last-child td { border-bottom: none; }
+
+    tbody tr:hover td { background: #17181c; }
+
+    .tag {
+      display: inline-block;
+      background: #FF6B2B22;
+      color: #FF6B2B;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+    }
+
+    /* JSON 블록 */
+    .code-block {
+      background: #0d0e10;
+      border: 1px solid #222;
+      border-radius: 10px;
+      padding: 24px;
+      font-family: 'Consolas', 'D2Coding', monospace;
+      font-size: 13px;
+      line-height: 1.8;
+      overflow-x: auto;
+    }
+
+    .code-block .key { color: #79b8ff; }
+    .code-block .str { color: #9ecbff; }
+    .code-block .type { color: #b392f0; }
+    .code-block .comment { color: #555; font-style: italic; }
+    .code-block .arr { color: #e1e4e8; }
+
+    /* Function Calling 박스 */
+    .fn-box {
+      background: #18191d;
+      border: 1px solid #252528;
+      border-radius: 12px;
+      padding: 28px 24px;
+      margin-bottom: 20px;
+    }
+
+    .fn-box h3 {
+      font-size: 14px;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .fn-box h3::before {
+      content: '';
+      display: block;
+      width: 3px;
+      height: 16px;
+      background: #FF6B2B;
+      border-radius: 2px;
+    }
+
+    .fn-signature {
+      font-family: 'Consolas', monospace;
+      background: #0d0e10;
+      border: 1px solid #222;
+      border-radius: 8px;
+      padding: 14px 18px;
+      font-size: 14px;
+      color: #e1e4e8;
+      margin-bottom: 16px;
+    }
+
+    .fn-signature .fn-name { color: #FF6B2B; font-weight: 700; }
+    .fn-signature .param { color: #79b8ff; }
+    .fn-signature .ret { color: #b392f0; }
+
+    .param-table { width: 100%; font-size: 13px; }
+    .param-table th {
+      text-align: left;
+      color: #555;
+      font-weight: 600;
+      padding: 6px 10px 6px 0;
+      font-size: 11px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+    .param-table td {
+      padding: 8px 10px 8px 0;
+      border-bottom: 1px solid #1e1e22;
+      vertical-align: top;
+    }
+    .param-table tr:last-child td { border-bottom: none; }
+
+    .trigger-list {
+      list-style: none;
+      margin-top: 16px;
+    }
+
+    .trigger-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px solid #1e1e22;
+      font-size: 13px;
+      color: #aaa;
+    }
+
+    .trigger-list li:last-child { border-bottom: none; }
+
+    .trigger-list li::before {
+      content: '→';
+      color: #FF6B2B;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    /* UI 섹션 */
+    .ui-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .ui-card {
+      background: #18191d;
+      border: 1px solid #252528;
+      border-radius: 12px;
+      padding: 22px;
+    }
+
+    .ui-card h3 {
+      font-size: 13px;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 4px;
+    }
+
+    .ui-card p {
+      font-size: 12px;
+      color: #666;
+      margin-bottom: 14px;
+    }
+
+    .ui-mockup {
+      background: #111214;
+      border: 1px solid #222;
+      border-radius: 8px;
+      padding: 14px;
+    }
+
+    .mockup-bar {
+      height: 8px;
+      background: #2a2a2e;
+      border-radius: 4px;
+      margin-bottom: 8px;
+    }
+
+    .mockup-bar.short { width: 60%; }
+    .mockup-bar.accent { background: #FF6B2B44; width: 40%; }
+
+    .mockup-card-sm {
+      background: #18191d;
+      border: 1px solid #252528;
+      border-radius: 6px;
+      padding: 10px;
+      margin-top: 8px;
+    }
+
+    .mockup-card-sm .dot {
+      width: 24px;
+      height: 24px;
+      background: #FF6B2B33;
+      border-radius: 4px;
+      margin-bottom: 6px;
+    }
+
+    .mockup-line {
+      height: 6px;
+      background: #2a2a2e;
+      border-radius: 3px;
+      margin-bottom: 5px;
+    }
+
+    .mockup-line.half { width: 55%; }
+
+    /* 푸터 */
+    .footer {
+      text-align: center;
+      padding-top: 48px;
+      border-top: 1px solid #1e1e22;
+      font-size: 12px;
+      color: #444;
+    }
+
+    .footer strong { color: #666; }
+
+    /* 인포 박스 */
+    .info-box {
+      background: #FF6B2B0d;
+      border: 1px solid #FF6B2B33;
+      border-radius: 10px;
+      padding: 16px 20px;
+      font-size: 13px;
+      color: #cc8866;
+      margin-top: 20px;
+    }
+
+    .info-box strong { color: #FF6B2B; }
+
+    @media print {
+      body { background: #fff; color: #111; padding: 24px; }
+      .cover, .section, .card, .fn-box, .flow { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+<div class="doc">
+
+  <!-- 커버 -->
+  <div class="cover">
+    <div class="badge">Service Planning Document</div>
+    <h1>Formula<span>Lens</span></h1>
+    <div class="subtitle">기계공학 공식 AI 해설 서비스</div>
+    <div class="meta">
+      <span><strong>작성자</strong> 오민택</span>
+      <span><strong>소속</strong> 연세대학교 기계공학부</span>
+      <span><strong>작성일</strong> 2026. 03. 19</span>
+      <span><strong>버전</strong> v1.0</span>
+    </div>
+  </div>
+
+  <!-- 1. 서비스 개요 -->
+  <div class="section">
+    <div class="section-label">Section 01</div>
+    <h2>서비스 개요</h2>
+
+    <div class="card-grid">
+      <div class="card">
+        <div class="icon">🔍</div>
+        <h3>서비스 정의</h3>
+        <p>공학 문제를 입력하면 AI가 필요한 공식과 개념을 분석해 카드 형태로 제공하는 웹 애플리케이션</p>
+      </div>
+      <div class="card">
+        <div class="icon">🎯</div>
+        <h3>타겟 사용자</h3>
+        <p>공식 적용에 어려움을 겪는 공과대학 학부생. 특히 기계공학 전공 학생</p>
+      </div>
+      <div class="card">
+        <div class="icon">💡</div>
+        <h3>핵심 가치</h3>
+        <p>어떤 공식을, 왜, 어떻게 쓰는지를 한 화면에서 파악. 단순 계산기가 아닌 개념 학습 도구</p>
+      </div>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>기능</th>
+          <th>설명</th>
+          <th>상태</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>문제 입력</td>
+          <td>텍스트 입력 또는 이미지 업로드(탭 전환)</td>
+          <td><span class="tag">구현 예정</span></td>
+        </tr>
+        <tr>
+          <td>AI 분석</td>
+          <td>문제 요약 + 풀이 순서 + 공식 카드 출력</td>
+          <td><span class="tag">구현 예정</span></td>
+        </tr>
+        <tr>
+          <td>공식 카드</td>
+          <td>공식명 / 수식 / 개념설명 / 문제 활용 / 관련 개념 태그</td>
+          <td><span class="tag">UI 완성</span></td>
+        </tr>
+        <tr>
+          <td>즐겨찾기</td>
+          <td>★ 토글로 공식 저장, 하단 목록에서 관리</td>
+          <td><span class="tag">UI 완성</span></td>
+        </tr>
+        <tr>
+          <td>단위 변환</td>
+          <td>AI가 문제의 단위 불일치를 감지해 자동 변환 (Function Calling)</td>
+          <td><span class="tag">구현 예정</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- 2. 기존 서비스와의 차별점 -->
+  <div class="section">
+    <div class="section-label">Section 02</div>
+    <h2>기존 서비스와의 차별점</h2>
+
+    <p style="font-size:14px; color:#888; margin-bottom:24px;">
+      숙제를 풀다 막혔을 때 필요한 건 <strong style="color:#e8e8e8;">정답이 아니라 "어떤 공식을 써야 하는지"</strong>다.
+      FormulaLens는 정답을 주는 대신 공식의 선택 근거와 적용 방법을 알려주는 <strong style="color:#FF6B2B;">공식 길잡이</strong>를 지향한다.
+    </p>
+
+    <table style="margin-bottom: 24px;">
+      <thead>
+        <tr>
+          <th>서비스</th>
+          <th>막혔을 때 해주는 것</th>
+          <th>문제점</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>ChatGPT / Claude</strong></td>
+          <td>풀이를 처음부터 끝까지 다 써줌</td>
+          <td style="color:#888;">그냥 베끼게 됨. 학습이 안 남음</td>
+        </tr>
+        <tr>
+          <td><strong>Wolfram Alpha</strong></td>
+          <td>수치 계산 결과를 바로 출력</td>
+          <td style="color:#888;">왜 그 공식인지 설명이 없음</td>
+        </tr>
+        <tr>
+          <td><strong>유튜브 / 구글 검색</strong></td>
+          <td>비슷한 문제 풀이 영상·글 검색</td>
+          <td style="color:#888;">찾는 데만 10~20분 소요</td>
+        </tr>
+        <tr style="background: #FF6B2B08;">
+          <td><strong style="color:#FF6B2B;">FormulaLens ★</strong></td>
+          <td><strong>어떤 공식을, 왜, 어떻게 쓰는지 알려줌 + 원하면 전체 해설도 제공</strong></td>
+          <td style="color:#FF6B2B;">사용자가 선택 — 힌트만 볼지, 전체 해설까지 볼지 스스로 결정</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="card-grid" style="grid-template-columns: repeat(3, 1fr);">
+      <div class="card">
+        <div class="icon">🎚️</div>
+        <h3>사용자가 깊이를 선택</h3>
+        <p>공식 힌트만 볼지, 전체 해설까지 볼지 본인이 결정. 학습 목적에 맞게 조절 가능</p>
+      </div>
+      <div class="card">
+        <div class="icon">🧭</div>
+        <h3>공식 선택 근거 제공</h3>
+        <p>"왜 이 공식인지"를 설명해줘 비슷한 문제에도 스스로 적용 가능</p>
+      </div>
+      <div class="card">
+        <div class="icon">⚙️</div>
+        <h3>기계공학 특화</h3>
+        <p>단위 변환·공학 용어에 최적화된 도메인 특화 서비스</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. 서비스 흐름도 -->
+  <div class="section">
+    <div class="section-label">Section 03</div>
+    <h2>서비스 흐름도</h2>
+
+    <div class="flow">
+      <div class="flow-step">
+        <div class="flow-box">
+          <div class="step-num">STEP 1</div>
+          <div class="step-title">문제 입력</div>
+          <div class="step-desc">텍스트 또는<br/>이미지 업로드</div>
+        </div>
+      </div>
+      <div class="flow-arrow">›</div>
+      <div class="flow-step">
+        <div class="flow-box highlight">
+          <div class="step-num">STEP 2</div>
+          <div class="step-title">단위 변환 감지</div>
+          <div class="step-desc">Function Calling<br/>convert_unit()</div>
+        </div>
+      </div>
+      <div class="flow-arrow">›</div>
+      <div class="flow-step">
+        <div class="flow-box highlight">
+          <div class="step-num">STEP 3</div>
+          <div class="step-title">AI 분석</div>
+          <div class="step-desc">Structured Output<br/>JSON 반환</div>
+        </div>
+      </div>
+      <div class="flow-arrow">›</div>
+      <div class="flow-step">
+        <div class="flow-box">
+          <div class="step-num">STEP 4</div>
+          <div class="step-title">공식 카드 출력</div>
+          <div class="step-desc">요약 + 공식 +<br/>풀이 순서</div>
+        </div>
+      </div>
+      <div class="flow-arrow">›</div>
+      <div class="flow-step">
+        <div class="flow-box">
+          <div class="step-num">STEP 5</div>
+          <div class="step-title">즐겨찾기 저장</div>
+          <div class="step-desc">★ 토글로<br/>공식 보관</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="info-box">
+      <strong>핵심 포인트</strong> — STEP 2(Function Calling)와 STEP 3(Structured Output)가 이 서비스의 기술적 핵심이다.
+      AI가 먼저 단위 문제를 해결한 뒤, 정돈된 JSON 구조로 분석 결과를 반환하는 2단계 구조.
+    </div>
+  </div>
+
+  <!-- 4. 사용 API 및 기술 스택 -->
+  <div class="section">
+    <div class="section-label">Section 04</div>
+    <h2>사용 API 및 기술 스택</h2>
+
+    <table style="margin-bottom: 24px;">
+      <thead>
+        <tr>
+          <th>구분</th>
+          <th>선택</th>
+          <th>선택 이유</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>API 플랫폼</td>
+          <td><strong>OpenRouter API</strong></td>
+          <td>여러 LLM 모델을 하나의 API 키로 접근 가능. 모델 교체가 쉬워 실험에 유리</td>
+        </tr>
+        <tr>
+          <td>AI 모델</td>
+          <td><strong>openai/gpt-4o-mini</strong></td>
+          <td>Structured Output과 Function Calling을 모두 지원하며 응답 속도가 빠르고 비용이 낮음</td>
+        </tr>
+        <tr>
+          <td>백엔드</td>
+          <td><strong>Python + Flask</strong></td>
+          <td>Python 친화적인 구조로 AI API 연동이 간단. 가벼운 서비스에 적합</td>
+        </tr>
+        <tr>
+          <td>프론트엔드</td>
+          <td><strong>HTML / CSS / JS</strong></td>
+          <td>별도 프레임워크 없이 빠르게 프로토타입 구현 가능</td>
+        </tr>
+        <tr>
+          <td>데이터 저장</td>
+          <td><strong>브라우저 LocalStorage</strong></td>
+          <td>즐겨찾기 기능을 서버 없이 클라이언트 측에서 간단히 관리</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- 5. Structured Output 설계 -->
+  <div class="section">
+    <div class="section-label">Section 05</div>
+    <h2>Structured Output 설계</h2>
+
+    <p style="font-size:14px; color:#888; margin-bottom:20px;">
+      AI의 응답을 아래 JSON Schema 형식으로 강제함으로써 프론트엔드가 별도 파싱 없이 바로 렌더링할 수 있도록 설계한다.
+    </p>
+
+    <div class="code-block">
+<span class="arr">{</span>
+  <span class="key">"문제_요약"</span>: <span class="type">string</span>,          <span class="comment">// AI가 문제를 1~2문장으로 요약한 텍스트</span>
+
+  <span class="key">"필요한_공식"</span>: <span class="arr">[</span>             <span class="comment">// 공식 카드 배열 (복수 개 가능)</span>
+    <span class="arr">{</span>
+      <span class="key">"공식명"</span>:       <span class="type">string</span>,  <span class="comment">// 예: "베르누이 방정식"</span>
+      <span class="key">"수식"</span>:         <span class="type">string</span>,  <span class="comment">// 예: "P + ½ρv² + ρgh = const"</span>
+      <span class="key">"개념_설명"</span>:   <span class="type">string</span>,  <span class="comment">// 공식의 물리적 의미 설명</span>
+      <span class="key">"이_문제에서_활용"</span>: <span class="type">string</span>, <span class="comment">// 이 문제에서 어떻게 적용되는지</span>
+      <span class="key">"관련_개념"</span>:   <span class="type">string[]</span> <span class="comment">// 예: ["유체역학", "연속 방정식"]</span>
+    <span class="arr">}</span>
+  <span class="arr">]</span>,
+
+  <span class="key">"풀이_순서"</span>: <span class="type">string[]</span>         <span class="comment">// 예: ["1. 단위 통일", "2. 연속 방정식 적용", ...]</span>
+<span class="arr">}</span>
+    </div>
+
+    <div class="info-box" style="margin-top:20px;">
+      <strong>왜 Structured Output인가</strong> — 일반 텍스트 응답은 파싱이 불안정하다.
+      JSON Schema를 강제하면 AI가 정해진 구조 안에서만 응답하므로 공식 카드 UI에 바로 매핑 가능하다.
+    </div>
+  </div>
+
+  <!-- 6. Function Calling 활용 -->
+  <div class="section">
+    <div class="section-label">Section 06</div>
+    <h2>Function Calling 활용</h2>
+
+    <p style="font-size:14px; color:#888; margin-bottom:24px;">
+      기계공학 문제에서는 단위가 혼재하는 경우가 빈번하다 (예: kPa와 Pa, rpm과 rad/s).
+      AI가 문제를 분석하는 과정에서 단위 불일치를 감지하면 <code style="background:#1c1d21; padding:2px 6px; border-radius:4px; font-size:12px; color:#FF6B2B;">convert_unit()</code> 함수를 자동 호출해 변환한 뒤 분석을 이어간다.
+    </p>
+
+    <div class="fn-box">
+      <h3>함수 정의 — convert_unit()</h3>
+      <div class="fn-signature">
+        <span class="fn-name">convert_unit</span>(<span class="param">value</span>: float, <span class="param">from_unit</span>: str, <span class="param">to_unit</span>: str) → <span class="ret">float</span>
+      </div>
+      <table class="param-table">
+        <thead>
+          <tr>
+            <th>파라미터</th>
+            <th>타입</th>
+            <th>설명</th>
+            <th>예시</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code style="color:#79b8ff; font-size:12px;">value</code></td>
+            <td style="color:#888; font-size:12px;">float</td>
+            <td style="font-size:13px; color:#aaa;">변환할 수치</td>
+            <td style="font-size:12px; color:#666;">100.0</td>
+          </tr>
+          <tr>
+            <td><code style="color:#79b8ff; font-size:12px;">from_unit</code></td>
+            <td style="color:#888; font-size:12px;">string</td>
+            <td style="font-size:13px; color:#aaa;">현재 단위</td>
+            <td style="font-size:12px; color:#666;">"kPa"</td>
+          </tr>
+          <tr>
+            <td><code style="color:#79b8ff; font-size:12px;">to_unit</code></td>
+            <td style="color:#888; font-size:12px;">string</td>
+            <td style="font-size:13px; color:#aaa;">변환할 목표 단위</td>
+            <td style="font-size:12px; color:#666;">"Pa"</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="fn-box">
+      <h3>AI가 함수를 호출하는 상황</h3>
+      <ul class="trigger-list">
+        <li>문제에 kPa, MPa, bar 등이 혼재해 단위 통일이 필요할 때</li>
+        <li>rpm, rad/s, Hz 등 회전수 관련 단위가 혼용될 때</li>
+        <li>°C / K / °F 등 온도 단위를 공식에 맞게 변환해야 할 때</li>
+        <li>m, cm, mm 등 길이 단위가 섞여 있을 때</li>
+      </ul>
+    </div>
+
+    <div class="info-box">
+      <strong>Structured Output과의 차이</strong> — Structured Output은 <em>출력 형식</em>을 강제하는 것이고,
+      Function Calling은 AI가 분석 <em>도중</em>에 외부 함수를 능동적으로 호출하는 것이다.
+      FormulaLens에서는 두 기술을 함께 사용해 정확성과 구조화를 동시에 달성한다.
+    </div>
+  </div>
+
+  <!-- 7. 화면 구성 -->
+  <div class="section">
+    <div class="section-label">Section 07</div>
+    <h2>화면 구성</h2>
+
+    <div class="ui-grid">
+      <div class="ui-card">
+        <h3>메인 입력 화면</h3>
+        <p>텍스트 / 이미지 탭 전환, 문제 입력창, 분석 버튼</p>
+        <div class="ui-mockup">
+          <div class="mockup-bar short"></div>
+          <div class="mockup-bar accent"></div>
+          <div style="height:40px; background:#1a1b1f; border-radius:6px; margin:8px 0;"></div>
+          <div style="height:28px; background:#FF6B2B33; border-radius:6px; margin-top:8px;"></div>
+        </div>
+      </div>
+
+      <div class="ui-card">
+        <h3>공식 카드 결과 화면</h3>
+        <p>문제 요약, 풀이 순서, 공식 카드 목록</p>
+        <div class="ui-mockup">
+          <div class="mockup-bar"></div>
+          <div class="mockup-card-sm">
+            <div class="dot"></div>
+            <div class="mockup-line"></div>
+            <div class="mockup-line half"></div>
+          </div>
+          <div class="mockup-card-sm">
+            <div class="dot"></div>
+            <div class="mockup-line"></div>
+            <div class="mockup-line half"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="ui-card">
+        <h3>즐겨찾기 목록</h3>
+        <p>★ 버튼으로 저장한 공식 카드를 하단에서 모아볼 수 있음</p>
+        <div class="ui-mockup">
+          <div class="mockup-bar short"></div>
+          <div class="mockup-card-sm">
+            <div class="mockup-line"></div>
+            <div class="mockup-line half"></div>
+          </div>
+          <div class="mockup-card-sm">
+            <div class="mockup-line"></div>
+            <div class="mockup-line half"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="ui-card">
+        <h3>관련 개념 탐색</h3>
+        <p>공식 카드의 태그 클릭 시 해당 개념으로 연결 검색</p>
+        <div class="ui-mockup">
+          <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;">
+            <div style="height:22px; width:60px; background:#FF6B2B33; border-radius:4px;"></div>
+            <div style="height:22px; width:70px; background:#2a2a2e; border-radius:4px;"></div>
+            <div style="height:22px; width:50px; background:#2a2a2e; border-radius:4px;"></div>
+          </div>
+          <div class="mockup-bar"></div>
+          <div class="mockup-bar half" style="width:70%;"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="info-box" style="margin-top:20px;">
+      <strong>디자인 방향</strong> — 배경색 #111214 (다크), 포인트 컬러 #FF6B2B (주황).
+      공대생 수준에 맞게 정보 밀도를 높이되, 카드 단위로 끊어서 가독성을 확보한다.
+    </div>
+  </div>
+
+  <!-- 푸터 -->
+  <div class="footer">
+    <p><strong>FormulaLens</strong> · 서비스 기획서 v1.0</p>
+    <p style="margin-top:6px;">연세대학교 기계공학부 · 오민택 · 2026. 03. 19</p>
+  </div>
+
+</div>
+</body>
+</html>
